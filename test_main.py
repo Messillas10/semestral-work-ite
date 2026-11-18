@@ -50,5 +50,5 @@ def run_tests():
     return failed
 
 
-if __name__ == "__main__":  # ONLY WHEN RUN, NOT WHEN IMPORTED
-    sys.exit(1 if run_tests() else 0)  # EXIT CODE 1 = SOMETHING FAILED
+if __name__ == "__main__":
+    sys.exit(1 if run_tests() else 0)

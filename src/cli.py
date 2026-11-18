@@ -67,8 +67,8 @@ def run_predict(df, args):
     if args.top < 1:
         raise ValueError("--top must be at least 1")
 
-    result = predict_season(df, args.season)
-    top = result.head(args.top)
+    result = predict_season(df, args.season) # PREDICT THE MVP WITH GIVEN SEASON
+    top = result.head(args.top) # GET THE TOP N PLAYERS
 
     print(f"Season {args.season}: model trained on the other {df['Year'].nunique() - 1} seasons\n")
     print(f"{'Rank':<6}{'Player':<26}{'Predicted share':>16}{'Real share':>12}")
@@ -81,8 +81,6 @@ def run_predict(df, args):
     verdict = "correct" if predicted == real else "wrong"
 
     print(f"\nPredicted MVP: {predicted}  | Real MVP: {real}  -> {verdict}")
-    print("Note: predicted shares are compressed (max around 0.6); the ranking is what matters.")
-
     print(f"Chart: {save(plots.season_chart(result, args.top), args.output, f'season_{args.season}.png')}")
 
 
@@ -101,7 +99,7 @@ def run_evaluate(df, args):
     print(f"\nTop-1 accuracy: {top_k_hits(summary, 1)}/{seasons}")
     print(f"Top-3 accuracy: {top_k_hits(summary, 3)}/{seasons}")
 
-    print(f"Chart: {save(plots.accuracy_chart(summary), args.output, 'accuracy.png')}")
+    print(f"\nChart: {save(plots.accuracy_chart(summary), args.output, 'accuracy.png')}")
 
 
 def run_profile(df, args):
@@ -124,7 +122,7 @@ def run_clusters(df, args):
 
     clustered, silhouette = find_clusters(df, args.k)
 
-    print(f"k-means with k = {args.k}, silhouette = {silhouette:.3f} (low = groups overlap)\n")
+    print(f"k-means with k = {args.k}, silhouette = {silhouette:.3f}\n")
     print(describe_clusters(clustered).round(2).to_string())
 
     print(f"\nChart: {save(plots.clusters_chart(clustered), args.output, f'clusters_k{args.k}.png')}")
