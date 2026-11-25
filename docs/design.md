@@ -25,43 +25,40 @@ Command-line arguments:
 | Command | Arguments | Meaning |
 |---|---|---|
 | `predict` | `SEASON`, `--top N` (default 5) | Predict the MVP race of one past season |
-| `evaluate` | — | Predict every season and measure how often the model is right |
-| `profile` | — | Compare MVP winners with other candidates and with the league |
-| `clusters` | `--k K` (default 4) | Group players into archetypes, show where MVPs fall (silhouette shown as information) |
+| `evaluate` | — | Predict every season, measure how often the model is right, check the residuals |
+| `explain` | — | Show which statistics the model weighs most |
 
 Common options: `--data PATH` (CSV location, default `data/player_mvp_stats.csv`), `--output DIR` (where charts are saved, default `output/`).
 
 ## Outputs
 
 - A text report printed to the console.
-- PNG charts saved to `output/`.
+- PNG charts saved to `output/`:
+
+| Command | Charts |
+|---|---|
+| `predict` | `season_YYYY.png`: predicted vs real share of the top players |
+| `evaluate` | `accuracy.png`: rank of the real MVP per season · `actual_vs_predicted.png`: real vs predicted share · `residuals.png`: residuals vs predicted + histogram |
+| `explain` | `coefficients.png`: standardised coefficients · `stats_vs_share.png`: `PTS` and `W/L%` vs share with the least-squares line |
+
 - On invalid input (unknown season, missing file or columns) a short error
   message and exit code 1.
 
-Example (format only):
-
-```
-$ python main.py predict 2016 --top 3
-Season 2016: model trained on the other 30 seasons
-Rank  Player              Predicted share  Real share
-1     Stephen Curry       x.xx             1.000  (MVP)
-2     ...
-Predicted MVP: Stephen Curry  | Real MVP: Stephen Curry  -> correct
-```
+Example of the text report: see [Usage in the README](../README.md#usage).
 
 ## Logic
 
 1. **Load**: read the CSV, check the required columns.
 2. **Clean**: empty percentages (e.g. `3P%` of players who never shot a three) become 0; keep eligible players.
-3. **Predict a season** (*leave-one-season-out*): train a linear regression on `Share` with all seasons
-   except the one asked, predict `Share` for its players, sort descending. The asked season is never seen
-   during training, so the result is an honest test.
+3. **Predict a season** (*leave-one-season-out*): train a linear regression on `Share` with the vote
+   receivers (`Share > 0`) of all the other seasons, predict `Share` for every eligible player of the asked
+   season and rank them. The asked season is never seen during training, so the result is an honest test.
+   A negative prediction is shown as 0 (a share cannot be negative).
 4. **Evaluate**: repeat step 3 for all 31 seasons; report top-1 accuracy (predicted MVP = real MVP) and
-   top-3 accuracy (real MVP among the 3 highest predictions).
-5. **Profile**: mean stats of MVP winners vs other vote receivers vs all eligible players; model
-   coefficients show which stats raise the predicted share.
-6. **Clusters**: standardise 8 style stats (PTS, AST, TRB, STL, BLK, FG%, 3P%, FT%), run k-means (fixed `random_state`),
-   describe each cluster by its mean stats and count its MVPs.
+   top-3 accuracy (real MVP among the 3 highest predictions). The residuals (real − predicted share) of the vote
+   receivers show where the linear model fails.
+5. **Explain**: train on all seasons and show the coefficients. The features are standardised
+   (mean 0, std 1), so the coefficients are comparable: a bigger value = a bigger effect on the share.
 
 Activity diagram of the program flow:
 

@@ -33,15 +33,6 @@ dataset: if a change makes the documented result worse, the test fails.
 | `predict_season` | toy data, season 2001, real `Share` of 2001 changed to 0.5 | same predictions (no leakage: the predicted season is not used for training) |
 | `evaluate` + `top_k_hits` | real dataset (1991–2021) | top-1 **21/31**, top-3 **29/31** |
 
-### `src/profiles.py`
-
-| Function | Input | Expected output |
-|---|---|---|
-| `mark_mvps` | toy data | MVPs Alpha Center 2001, Beta Guard 2002, Alpha Center 2003 |
-| `profile` | toy data | group sizes 3 MVPs, 3 other candidates, 9 league; mean `PTS` of MVPs 29.0 (= (30 + 28 + 29) / 3) |
-| `find_clusters` | toy data, k = 2, run twice | clusters {0, 1}, identical both times (fixed `random_state`) |
-| `find_clusters` + `describe_clusters` | real dataset, k = 4 | MVPs per cluster 0, 0, 11, 20 |
-
 ### `src/plots.py`
 
 A chart cannot be compared with an `assert`: the tests check that a `Figure` with the expected number of bars is

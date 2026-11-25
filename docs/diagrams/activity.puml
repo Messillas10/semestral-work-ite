@@ -22,11 +22,10 @@ case (evaluate)
     :Predict season, compare with real MVP;
   repeat while (more seasons?) is (yes)
   :Compute top-1 and top-3 accuracy;
-case (profile)
-  :Compare MVPs vs candidates vs league;
-case (clusters)
-  :Standardise stats and run k-means;
-  :Count MVPs per cluster;
+  :Compute residuals (real - predicted);
+case (explain)
+  :Train on all seasons;
+  :Get standardised coefficients;
 endswitch
 :Print report;
 :Save charts to output/;
