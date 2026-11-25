@@ -3,8 +3,7 @@
 Usage examples:
     python main.py predict 2016 --top 5
     python main.py evaluate
-    python main.py profile
-    python main.py clusters --k 4
+    python main.py explain
     python main.py --help
 """
 

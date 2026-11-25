@@ -10,12 +10,11 @@ between charts and no window is opened.
 
 from matplotlib.figure import Figure  # ONE INDEPENDENT FIGURE PER CHART
 from matplotlib.patches import Patch  # COLOUR SQUARES FOR A LEGEND
+import numpy as np  # POLYFIT: STRAIGHT LINE OF A SCATTER
 
 # COMMON STYLE: SAME COLOURS IN THE PNGS AND IN THE APP
 BLUE = "#2a78d6"  # MAIN SERIES (PREDICTED, CORRECT, POSITIVE)
 ORANGE = "#eb6834"  # SECOND SERIES (REAL, MISSED, NEGATIVE)
-CLUSTER_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100",
-                  "#e87ba4", "#008300", "#6250d6", "#e34948"]  # FIXED ORDER, ONE PER CLUSTER
 INK = "#52514e"  # AXES AND TEXT
 GRID = "#e4e3df"  # BACKGROUND GRID
 
@@ -119,61 +118,99 @@ def coefficients_chart(weights):
     return fig
 
 
-def profile_chart(groups, stats=("PTS", "AST", "TRB", "W/L%")):
-    """MVPs vs other candidates vs league, one small chart per statistic.
+def actual_vs_predicted_chart(predictions):
+    """Real share against predicted share of every vote receiver.
 
-    Each statistic has its own scale (points vs percentages), so they are
-    drawn side by side instead of on one shared axis.
+    A perfect model would put every point on the dashed line y = x.
 
     Args:
-        groups: first value returned by profiles.profile.
-        stats: statistics to show.
+        predictions: second value returned by model.evaluate.
 
     Returns:
-        Figure with one bar chart per statistic.
+        Scatter Figure, the MVP of each season in orange.
     """
 
-    fig = Figure(figsize=(3 * len(stats), 3.5), layout="constrained")
-    axes = fig.subplots(1, len(stats))  # ONE AXES PER STAT
-    fig.suptitle("Average MVP vs other candidates vs league", x=0.01, ha="left")
+    candidates = predictions[predictions["Share"] > 0]  # PLAYERS WITH VOTES (THE REST ARE ALL 0)
+    mvps = candidates.loc[candidates.groupby("Year")["Share"].idxmax()]  # HIGHEST SHARE OF EACH SEASON
 
-    names = list(groups.columns)  # MVPs, Other candidates, League
-    colors = [BLUE, ORANGE, INK]
+    fig, ax = _new_chart("Real vs predicted MVP share (each season predicted by the others)", width=7, height=6)
 
-    for ax, stat in zip(axes, stats):
-        _style(ax, stat)
-        values = groups.loc[stat]
-        ax.bar(range(len(names)), values, color=colors)
-        ax.set_xticks(range(len(names)), [n.replace(" ", "\n") for n in names])  # TWO-LINE LABELS
-        ax.grid(axis="x", visible=False)
+    ax.scatter(candidates["Predicted"], candidates["Share"], s=14, alpha=0.5, color=BLUE, label="Vote receivers")
+    ax.scatter(mvps["Predicted"], mvps["Share"], s=30, color=ORANGE, label="MVP of the season")
+    ax.plot([0, 1], [0, 1], linestyle="--", color=INK, label="Perfect prediction (y = x)")
+
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_xlabel("Predicted share")
+    ax.set_ylabel("Real share")
+    ax.legend(frameon=False, loc="upper left")
 
     return fig
 
 
-def clusters_chart(clustered, x="PTS", y="TRB"):
-    """Players coloured by cluster, MVPs marked with a star.
+def residuals_chart(predictions):
+    """Model diagnostics: residuals vs fitted values and histogram of residuals.
+
+    Residual = real share - predicted share. A good linear model has
+    residuals around 0 with no pattern.
 
     Args:
-        clustered: first value returned by profiles.find_clusters.
-        x, y: statistics for the two axes.
+        predictions: second value returned by model.evaluate.
 
     Returns:
-        Scatter Figure.
+        Figure with two charts side by side.
     """
 
-    fig, ax = _new_chart(f"Player archetypes ({x} vs {y}), MVPs as stars")
+    candidates = predictions[predictions["Share"] > 0]  # SAME PLAYERS THE MODEL IS TRAINED ON
+    residuals = candidates["Share"] - candidates["Predicted"]
 
-    for cluster, rows in clustered.groupby("Cluster"):
-        color = CLUSTER_COLORS[cluster % len(CLUSTER_COLORS)]
-        ax.scatter(rows[x], rows[y], s=8, alpha=0.35, color=color, label=f"Cluster {cluster}")
+    fig = Figure(figsize=(11, 4.5), layout="constrained")
+    left, right = fig.subplots(1, 2)  # TWO CHARTS IN ONE FIGURE
 
-    mvps = clustered[clustered["MVP"]]
-    ax.scatter(mvps[x], mvps[y], s=120, marker="*", color="black", edgecolor="white", label="MVP")
+    _style(left, "Residuals vs predicted")
+    left.scatter(candidates["Predicted"], residuals, s=14, alpha=0.5, color=BLUE)
+    left.axhline(0, linestyle="--", color=ORANGE)  # 0 = NO ERROR
+    left.set_xlabel("Predicted share")
+    left.set_ylabel("Residual (real - predicted)")
 
-    ax.set_xlabel(x)
-    ax.set_ylabel(y)
-    legend = ax.legend(frameon=False, markerscale=1.5)
-    for handle in legend.legend_handles:
-        handle.set_alpha(1)  # SOLID COLOURS IN THE LEGEND, NOT TRANSPARENT
+    _style(right, "Histogram of residuals")
+    right.hist(residuals, bins=30, color=BLUE)
+    right.axvline(0, linestyle="--", color=ORANGE)
+    right.set_xlabel("Residual (real - predicted)")
+    right.set_ylabel("Number of players")
+    right.grid(axis="x", visible=False)
+
+    return fig
+
+
+def stat_vs_share_chart(df, stats=("PTS", "W/L%")):
+    """Scatter of one statistic against the MVP share, with its straight line.
+
+    Args:
+        df: DataFrame returned by data.eligible_players.
+        stats: statistics to show, one chart each.
+
+    Returns:
+        Figure with one scatter per statistic (vote receivers only).
+    """
+
+    candidates = df[df["Share"] > 0]  # PLAYERS WITH VOTES
+
+    fig = Figure(figsize=(5 * len(stats), 4.5), layout="constrained")
+    axes = fig.subplots(1, len(stats), sharey=True)  # SAME SHARE SCALE ON EVERY CHART
+
+    for ax, stat in zip(axes, stats):
+        x, y = candidates[stat], candidates["Share"]
+        r = x.corr(y)  # PEARSON CORRELATION
+
+        _style(ax, f"{stat} vs MVP share (r = {r:.2f})")
+        ax.scatter(x, y, s=14, alpha=0.5, color=BLUE)
+
+        slope, intercept = np.polyfit(x, y, 1)  # LEAST SQUARES LINE: y = slope * x + intercept
+        ax.plot([x.min(), x.max()], [slope * x.min() + intercept, slope * x.max() + intercept], color=ORANGE)
+
+        ax.set_xlabel(stat)
+
+    axes[0].set_ylabel("MVP vote share")
 
     return fig

@@ -6,8 +6,7 @@ return data, so the Streamlit app can reuse them.
 Commands (see docs/design.md):
     predict SEASON [--top N]   MVP race of one past season
     evaluate                   predict every season, accuracy
-    profile                    MVPs vs other candidates vs league
-    clusters [--k K]           player archetypes with k-means
+    explain                    what the model weighs (coefficients)
 Common options: --data PATH, --output DIR.
 """
 
@@ -16,8 +15,7 @@ import os
 import sys
 
 from src.data import load_data, clean_data, eligible_players
-from src.model import predict_season, evaluate, top_k_hits
-from src.profiles import profile, find_clusters, describe_clusters
+from src.model import predict_season, evaluate, top_k_hits, coefficients
 from src import plots
 
 DEFAULT_DATA = os.path.join("data", "player_mvp_stats.csv")
@@ -43,10 +41,7 @@ def build_parser():
     predict.add_argument("--top", type=int, default=5, help="players shown (default: %(default)s)")
 
     commands.add_parser("evaluate", parents=[common], help="predict every season and measure accuracy")
-    commands.add_parser("profile", parents=[common], help="MVPs vs other candidates vs league")
-
-    clusters = commands.add_parser("clusters", parents=[common], help="player archetypes (k-means)")
-    clusters.add_argument("--k", type=int, default=4, help="number of clusters (default: %(default)s)")
+    commands.add_parser("explain", parents=[common], help="what the model weighs (coefficients)")
 
     return parser
 
@@ -85,9 +80,9 @@ def run_predict(df, args):
 
 
 def run_evaluate(df, args):
-    """Print the result of every season and the accuracy, save the chart."""
+    """Print the result of every season and the accuracy, save the charts."""
 
-    summary, _ = evaluate(df)
+    summary, predictions = evaluate(df)
     seasons = len(summary)
 
     print(f"{'Year':<6}{'Predicted MVP':<26}{'Real MVP':<26}{'Real MVP rank':>13}")
@@ -100,39 +95,26 @@ def run_evaluate(df, args):
     print(f"Top-3 accuracy: {top_k_hits(summary, 3)}/{seasons}")
 
     print(f"\nChart: {save(plots.accuracy_chart(summary), args.output, 'accuracy.png')}")
+    print(f"Chart: {save(plots.actual_vs_predicted_chart(predictions), args.output, 'actual_vs_predicted.png')}")
+    print(f"Chart: {save(plots.residuals_chart(predictions), args.output, 'residuals.png')}")
 
 
-def run_profile(df, args):
-    """Print the group means and the model coefficients, save the charts."""
+def run_explain(df, args):
+    """Print the model coefficients, save the coefficient and scatter charts."""
 
-    groups, weights = profile(df)
+    weights = coefficients(df)
 
-    print("Mean stats per group\n")
-    print(groups.round(3).to_string())
-
-    print("\nModel coefficients (standardised, biggest effect first)\n")
+    print("Model coefficients (standardised, biggest effect first)\n")
     print(weights.round(3).to_string())
 
-    print(f"\nChart: {save(plots.profile_chart(groups), args.output, 'profile.png')}")
-    print(f"Chart: {save(plots.coefficients_chart(weights), args.output, 'coefficients.png')}")
-
-
-def run_clusters(df, args):
-    """Print the archetypes and their number of MVPs, save the chart."""
-
-    clustered, silhouette = find_clusters(df, args.k)
-
-    print(f"k-means with k = {args.k}, silhouette = {silhouette:.3f}\n")
-    print(describe_clusters(clustered).round(2).to_string())
-
-    print(f"\nChart: {save(plots.clusters_chart(clustered), args.output, f'clusters_k{args.k}.png')}")
+    print(f"\nChart: {save(plots.coefficients_chart(weights), args.output, 'coefficients.png')}")
+    print(f"Chart: {save(plots.stat_vs_share_chart(df), args.output, 'stats_vs_share.png')}")
 
 
 COMMANDS = {  # COMMAND NAME -> FUNCTION
     "predict": run_predict,
     "evaluate": run_evaluate,
-    "profile": run_profile,
-    "clusters": run_clusters,
+    "explain": run_explain,
 }
 
 
