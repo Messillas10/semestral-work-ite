@@ -30,6 +30,9 @@ Command-line arguments:
 
 Common options: `--data PATH` (CSV location, default `data/player_mvp_stats.csv`), `--output DIR` (where charts are saved, default `output/`).
 
+Web app (`streamlit run app.py`): the season is chosen in a drop-down list instead of an argument. It calls the
+same functions of `src/` and shows the same charts, so it adds no new logic.
+
 ## Outputs
 
 - A text report printed to the console.

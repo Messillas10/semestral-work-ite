@@ -2,6 +2,7 @@
 title NBA MVP Predictor - components
 component "main.py" as main
 component "cli" as cli
+component "app.py" as app
 component "data" as data
 component "model" as model
 component "plots" as plots
@@ -9,9 +10,12 @@ database "data/player_mvp_stats.csv" as csv
 folder "output/*.png" as out
 
 main --> cli
+app --> data
+app --> model
+app --> plots
 cli --> data
 cli --> model
 cli --> plots
 data --> csv : read
-plots --> out : write
+cli --> out : write PNG
 @enduml

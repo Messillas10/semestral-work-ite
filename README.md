@@ -25,7 +25,7 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Dependencies: pandas (data), scikit-learn (linear regression), matplotlib and numpy (charts).
+Dependencies: pandas (data), scikit-learn (linear regression), matplotlib and numpy (charts), streamlit (web app).
 
 ## Usage
 
@@ -53,6 +53,15 @@ Predicted MVP: Stephen Curry  | Real MVP: Stephen Curry  -> correct
 
 Invalid input (unknown season, missing file or columns) prints a short error and exits with code 1:
 `Error: Season 1950 not in data (1991-2021)`.
+
+### Web app
+
+```bash
+streamlit run app.py
+```
+
+Opens the same analysis in the browser (http://localhost:8501): choose a season to see its MVP race, plus the
+accuracy over all seasons and the model coefficients.
 
 ## Results
 

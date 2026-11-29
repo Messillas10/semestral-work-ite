@@ -51,3 +51,13 @@ returned. The look was checked by eye on the real data.
 |---|---|
 | `predict 2001` | exit code 0, prints `Real MVP: Alpha Center` |
 | `predict 1950` | exit code 1, prints `Error: Season 1950 not in data (...)` |
+
+### `app.py`
+
+Streamlit's `AppTest` runs the app without a browser and can act like a user (choose a season). It uses the real
+dataset, because the app has no `--data` option.
+
+| Action | Expected output |
+|---|---|
+| open the app | no error; predicted MVP of 2016 = Stephen Curry, green "Correct" message |
+| choose season 2005 | red message with the real MVP, Steve Nash |

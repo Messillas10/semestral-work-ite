@@ -9,9 +9,9 @@ Usage:
 
 import sys
 
-from tests import test_cli, test_data, test_model, test_plots
+from tests import test_app, test_cli, test_data, test_model, test_plots
 
-TEST_MODULES = [test_data, test_model, test_plots, test_cli]
+TEST_MODULES = [test_data, test_model, test_plots, test_cli, test_app]
 
 
 def run_tests():
